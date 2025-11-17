@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoRa Communication Monitor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f8f9fa;
+            min-height: 100vh;
+            padding: 30px 20px;
+            color: #1a1a1a;
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+        }
+        .header { 
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e9ecef;
+        }
+        .header h1 { 
+            color: #1a1a1a;
+            margin-bottom: 12px;
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+        .status-indicator { 
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 10px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .status-connected { background-color: #28a745; }
+        .status-disconnected { background-color: #dc3545; }
+        .status-text {
+            color: #6c757d;
+            font-size: 15px;
+        }
+        .dashboard { 
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        .card { 
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e9ecef;
+        }
+        .card h2 { 
+            color: #1a1a1a;
+            margin-bottom: 20px;
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+        .stats-grid { 
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        .stat-item { 
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 1px solid #e9ecef;
+            transition: all 0.2s ease;
+        }
+        .stat-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 123, 255, 0.1);
+        }
+        .stat-value { 
+            font-size: 32px;
+            font-weight: 700;
+            color: #007bff;
+            margin-bottom: 8px;
+        }
+        .stat-label { 
+            font-size: 13px;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+        }
+        .messages-container { 
+            max-height: 450px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+        .messages-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .messages-container::-webkit-scrollbar-track {
+            background: #f8f9fa;
+            border-radius: 3px;
+        }
+        .messages-container::-webkit-scrollbar-thumb {
+            background: #dee2e6;
+            border-radius: 3px;
+        }
+        .messages-container::-webkit-scrollbar-thumb:hover {
+            background: #adb5bd;
+        }
+        .message { 
+            padding: 18px;
+            margin-bottom: 12px;
+            background: #f8f9fa;
+            border-left: 3px solid #007bff;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+        .message:hover {
+            background: #e9ecef;
+            transform: translateX(3px);
+        }
+        .message-header { 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .device-id { 
+            font-weight: 600;
+            color: #007bff;
+            font-size: 14px;
+        }
+        .timestamp { 
+            color: #6c757d;
+            font-size: 13px;
+        }
+        .message-content { 
+            margin-bottom: 8px;
+            color: #1a1a1a;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+        .signal-info { 
+            font-size: 12px;
+            color: #6c757d;
+            font-weight: 500;
+        }
+        .devices-list { 
+            max-height: 250px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+        .devices-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .devices-list::-webkit-scrollbar-track {
+            background: #f8f9fa;
+            border-radius: 3px;
+        }
+        .devices-list::-webkit-scrollbar-thumb {
+            background: #dee2e6;
+            border-radius: 3px;
+        }
+        .device-item { 
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s ease;
+            border: 1px solid #e9ecef;
+        }
+        .device-item:hover {
+            background: #e9ecef;
+            border-color: #007bff;
+        }
+        .device-name {
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+        .device-status {
+            font-size: 12px;
+            color: #6c757d;
+        }
+        .test-form { 
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .test-form input { 
+            padding: 12px 16px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: all 0.2s ease;
+            background: #ffffff;
+        }
+        .test-form input:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+        }
+        .test-form button { 
+            padding: 12px 28px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        .test-form button:hover { 
+            background: #0056b3;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+        }
+        .test-form button:active {
+            transform: translateY(0);
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+        @media (max-width: 768px) { 
+            .dashboard { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .test-form { grid-template-columns: 1fr; }
+            body { padding: 20px 15px; }
+            .header { padding: 20px; }
+            .card { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📡 LoRa Communication Monitor</h1>
+            <div id="connectionStatus">
+                <span class="status-indicator status-connected"></span>
+                <span class="status-text">Server Connected (API Mode)</span>
+            </div>
+        </div>
+        
+        <div class="dashboard">
+            <div class="card">
+                <h2>📊 Statistics</h2>
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-item">
+                        <div class="stat-value">—</div>
+                        <div class="stat-label">Loading...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🔗 Connected Devices</h2>
+                <div class="devices-list" id="devicesList">
+                    <div class="device-item">
+                        <span class="device-name">Loading devices...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>📨 Live Messages</h2>
+            <div class="messages-container" id="messagesContainer">
+                <div class="empty-state">No messages yet. Send a test message to get started!</div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>🧪 Test Message</h2>
+            <div class="test-form">
+                <input type="text" id="deviceId" placeholder="Device ID" value="TEST_DEVICE">
+                <input type="text" id="message" placeholder="Message" value="Hello from test device">
+                <button onclick="sendTestMessage()">Send Test Message</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // SIMPLE VERSION - NO WEBSOCKET CODE AT ALL
+        
+        async function loadData() {
+            try {
+                // Load statistics
+                const statsResponse = await fetch('/api/statistics/');
+                const stats = await statsResponse.json();
+                
+                document.getElementById('statsGrid').innerHTML = `
+                    <div class="stat-item">
+                        <div class="stat-value">${stats.total_messages || 0}</div>
+                        <div class="stat-label">Total Messages</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${stats.unique_devices || 0}</div>
+                        <div class="stat-label">Unique Devices</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${stats.active_devices || 0}</div>
+                        <div class="stat-label">Active Devices</div>
+                    </div>
+                `;
+                
+                // Load recent messages
+                const messagesResponse = await fetch('/api/messages/?limit=20');
+                const messages = await messagesResponse.json();
+                
+                if (messages.length > 0) {
+                    const messagesHtml = messages.map(msg => `
+                        <div class="message">
+                            <div class="message-header">
+                                <span class="device-id">${msg.device_id}</span>
+                                <span class="timestamp">${new Date(msg.timestamp).toLocaleTimeString()}</span>
+                            </div>
+                            <div class="message-content">${msg.message}</div>
+                            <div class="signal-info">
+                                ${msg.rssi ? `RSSI: ${msg.rssi} dBm` : ''}
+                                ${msg.snr ? ` | SNR: ${msg.snr} dB` : ''}
+                            </div>
+                        </div>
+                    `).join('');
+                    document.getElementById('messagesContainer').innerHTML = messagesHtml;
+                } else {
+                    document.getElementById('messagesContainer').innerHTML = '<div class="empty-state">No messages yet. Send a test message to get started!</div>';
+                }
+                
+            } catch (error) {
+                console.error('Error loading data:', error);
+            }
+        }
+        
+        async function sendTestMessage() {
+            const deviceId = document.getElementById('deviceId').value;
+            const message = document.getElementById('message').value;
+            
+            if (!deviceId || !message) {
+                alert('Please enter both device ID and message');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/receive-message/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        device_id: deviceId,
+                        message: message,
+                        rssi: -45,
+                        snr: 9.5
+                    })
+                });
+                
+                if (response.ok) {
+                    console.log('Test message sent successfully!');
+                    loadData(); // Reload data to see the new message
+                } else {
+                    alert('Error sending test message');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error sending test message');
+            }
+        }
+        
+        // Load data on page load
+        loadData();
+        
+        // Refresh data every 5 seconds
+        setInterval(loadData, 5000);
+    </script>
+</body>
+</html>
